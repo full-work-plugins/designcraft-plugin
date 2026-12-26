@@ -5,7 +5,7 @@
   "commit": "a184db6f8f2d11bc20832c70ac438576d3d2dd1e",
   "version": "0.8.0",
   "sourceStatus": "fork",
-  "releaseRepository": "full-aigc-plugins/designcraft-plugin",
+  "releaseRepository": "full-work-plugins/designcraft-plugin",
   "patches": [],
   "fontInput": "fonts.lock.json"
 }

@@ -1,0 +1,21 @@
+{
+  "name": "designcraft",
+  "version": "0.2.4-dev.20261227.1",
+  "description": "海报、长文档、刊物和画册一次排好：母版、页码与出血统一处理，导出 PDF、IDML 或 EPUB。",
+  "author": {
+    "name": "PartMe.AI",
+    "url": "https://github.com/full-work-plugins"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/full-work-plugins/designcraft-plugin",
+  "logo": "assets/official-logo.png",
+  "skills": "./skills/",
+  "mcpServers": {
+    "designcraft-editor": {
+      "command": "node",
+      "args": [
+        "${CURSOR_PLUGIN_ROOT}/ui/bootstrap.mjs"
+      ]
+    }
+  }
+}

@@ -8,6 +8,10 @@
 
 首个支持目标 SHALL 为 Codex；提供该宿主实际支持的发现元数据，未指定操作的 DesignCraft 请求默认交给 use，原子技能和 Harness 显式调用。必须通过宿主场景验证路由，不能仅凭 metadata 宣称自动选用。
 
+#### Scenario: ZCode 来源版本与多宿主分发
+- **WHEN** 根据 ZCode 已提交的市场条目更新插件
+- **THEN** 源码包 SHALL 记录上游提交、路径及原始版本，独立开发版在 Codex、ZCode、Kimi、Antigravity、Claude 和其他本地适配器中保持同一身份。各入口复用相同的技能和校验过的 MCP 启动器。宿主实测、运行包版本与公开发布分别核验，不改写旧验收结果。
+
 #### Scenario: 自然语言与显式调用
 - **WHEN** 用户分别请求多页手册、显式导出和无关任务
 - **THEN** 宿主分别选择 use、export 和不调用 DesignCraft，记录选择与实际执行证据。
