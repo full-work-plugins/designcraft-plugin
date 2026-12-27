@@ -6,7 +6,7 @@
 
 ### Requirement: HI-01 真实宿主入口与单一默认路由
 
-首个支持目标 SHALL 为 Codex；提供该宿主实际支持的发现元数据，未指定操作的 DesignCraft 请求默认交给 use，原子技能和 Harness 显式调用。必须通过宿主场景验证路由，不能仅凭 metadata 宣称自动选用。
+首个支持目标 SHALL 为 Codex；提供该宿主实际支持的发现元数据，未指定操作的 DesignCraft 请求默认交给 use，单项操作与编排请求可按描述匹配原子技能和 Harness。必须通过宿主场景验证路由，不能仅凭 metadata 宣称自动选用。
 
 #### Scenario: ZCode 来源版本与多宿主分发
 - **WHEN** 根据 ZCode 已提交的市场条目更新插件
@@ -18,7 +18,7 @@
 
 #### Scenario: Codex 默认和显式技能输入
 - **WHEN** Codex 构建未指定技能或显式指定原子技能的模型输入
-- **THEN** agents/openai.yaml 仅允许 use 隐式调用；原子技能和插件本地 Harness 的 allow_implicit_invocation 为 false，仍可显式加载。包校验拒绝缺失或错误策略；宿主输入验证不代替实际模型路由和原生验收。
+- **THEN** agents/openai.yaml 中的 allow_implicit_invocation 对所有随包技能均为 true。未指定操作时优先 use，明确单项任务可匹配专业入口，保留显式加载。包校验拒绝缺失或错误策略；宿主输入验证不代替实际模型路由和原生验收。
 
 #### Scenario: 显式正文不能截断执行边界
 - **WHEN** Codex 将本包显式技能正文加入模型输入

@@ -129,10 +129,10 @@ def validate_host_platform_evidence(matrix):
     if statuses.get('host')!='PASS' or (host.get('modelDispatch')=='PASS' and statuses.get('model-dispatch')!='PASS'):
         raise ValueError('host_evidence_stale')
 
-def validate_invocation_policy(skill, implicit):
+def validate_invocation_policy(skill):
     """校验本包维护的最小 Codex 策略格式，不将其当作通用 YAML 解析器。"""
     path=skill/'agents/openai.yaml'
-    expected='policy:\n  allow_implicit_invocation: '+('true' if implicit else 'false')
+    expected='policy:\n  allow_implicit_invocation: true'
     if path.is_symlink() or not path.is_file() or path.read_text(encoding='utf-8').strip()!=expected:
         raise ValueError('skill_invocation_policy_invalid:'+skill.name)
 
@@ -203,7 +203,7 @@ def validate():
         if lock!=expected or type(lock.get('schemaVersion')) is not int:
             raise ValueError('candidate_release_lock_mismatch')
     for name in sorted(external_names):
-        validate_invocation_policy(ROOT/'skills'/name,name=='designcraft-use')
+        validate_invocation_policy(ROOT/'skills'/name)
         if (ROOT/'skills'/name/'SKILL.md').stat().st_size>7500:raise ValueError('skill_host_byte_budget_exceeded:'+name)
     for item in local['skills']:
         if item.get('path')!=f"skills/{item.get('name')}":raise ValueError('local_skill_path_invalid')
@@ -211,7 +211,7 @@ def validate():
         if item.get('owner')!='designcraft-plugin' or item.get('kind')!='plugin-local' or not text.startswith('---\n') or f"name: {item['name']}\n" not in text or 'description:' not in text:raise ValueError('local_skill_invalid')
         if len(text.encode('utf-8'))>7500:raise ValueError('skill_host_byte_budget_exceeded:'+item['name'])
         validate_local_skill_references(skill)
-        validate_invocation_policy(skill,item['name'] in runpy.run_path(str(ROOT/'scripts/validate_editor_scenes.py'))['candidate_names'](ROOT))
+        validate_invocation_policy(skill)
     validate_host_platform_evidence(matrix)
     return {'plugin':manifest['name'],'skills':len(actual),'externalSkills':len(external_names),'localSkills':len(local_names),'snapshot':'PASS','hostManifest':'PASS' if host_manifest else 'NOT_PRESENT','sourceRelease':'PUBLISHED' if published else 'UNPUBLISHED','hostAcceptance':'NOT_RUN','supportMatrixVersion':matrix['packageVersion'],'supportMatrixAppliesToCurrentVersion':matrix['packageVersion']==manifest['version']}
 

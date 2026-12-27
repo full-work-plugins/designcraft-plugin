@@ -33,7 +33,7 @@ TRANSITIONS={
 }
 TASK_FIELDS={'runId','nativeStatus','nativeReceiptRef','candidateSha256','artifactRefs','checkpointRefs','blockers','nextAction','reconciledRunId','recoveryAction','recoveryEvidence','revisionScope','revisionPageRefs'}
 PROTECTED_RECOVERY_FIELDS={'recoveryPlan','recoveryPlanSha256','recoveryProof'}
-SUPPORTED_SOURCE_VERSIONS={'0.1.0-dev.1','0.1.0-dev.2'}
+SUPPORTED_SOURCE_VERSIONS={'0.1.0-dev.1','0.1.0-dev.2','0.1.0-dev.3'}
 SUPPORTED_NATIVE_RECEIPT_SCHEMA=2
 PRESERVATION_BLOCKERS={'INPUT_CHANGED_REVIEW_REQUIRED':'registered_inputs_changed','SKILL_CHANGED_REVIEW_REQUIRED':'skill_resources_changed','INPUT_OR_SKILL_CHANGED_REVIEW_REQUIRED':'preservation_check_incomplete'}
 SUPPORTED_RUN_STATUSES={'NOT_STARTED','FAILED_OR_PARTIAL','UNKNOWN','NATIVE_EXIT_ZERO_REVIEW_REQUIRED'}|set(PRESERVATION_BLOCKERS)

@@ -26,6 +26,10 @@ class HarnessStateContract(unittest.TestCase):
 
     def tearDown(self):self.temp.cleanup()
 
+    def test_harness_supports_the_bundled_source_version(self):
+        version=json.loads((ROOT/'candidate-source.json').read_text())['sourceVersion']
+        self.assertIn(version,self.harness.SUPPORTED_SOURCE_VERSIONS)
+
     def test_show_reads_atomic_snapshot_without_write_lock_or_directory_creation(self):
         task_path=self.root/self.task['taskId']/'task.json'
         original=task_path.read_bytes()

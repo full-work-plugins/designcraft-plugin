@@ -35,8 +35,8 @@ class SnapshotContract(unittest.TestCase):
             if record.get('id') in ('host','model-dispatch'):record['status']='NOT_RUN'
         manifest.write_text(json.dumps(evidence))
 
-    def test_harness_invocation_policy_rejects_implicit_or_missing_policy(self):
-        for value in ('true', '"false"', 'false\n  allow_implicit_invocation: true', None):
+    def test_harness_invocation_policy_rejects_disabled_or_missing_policy(self):
+        for value in ('false', '"false"', 'false\n  allow_implicit_invocation: true', None):
             with self.subTest(value=value), tempfile.TemporaryDirectory() as temp:
                 fixture=Path(temp)/'plugin';shutil.copytree(ROOT,fixture,ignore=shutil.ignore_patterns('openspec','__pycache__','.DS_Store'))
                 path=fixture/'skills/designcraft-harness/agents/openai.yaml';path.parent.mkdir(exist_ok=True)
