@@ -58,13 +58,31 @@ class SnapshotContract(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'skill_host_byte_budget_exceeded'):
                 module.validate()
 
-    def test_self_contained_snapshot_and_unpublished_identity(self):
+    def test_self_contained_snapshot_and_published_identity(self):
         p=ROOT/'scripts/validate_package.py';spec=importlib.util.spec_from_file_location('validator',p)
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         result=module.validate()
         local_count=len(json.loads((ROOT/'plugin-local-skills.json').read_text())['skills'])
         self.assertEqual((result['skills'],result['externalSkills'],result['localSkills']),(6+local_count,6,local_count))
         self.assertEqual(result['hostManifest'],'PASS')
+        self.assertEqual(result['sourceRelease'],'PUBLISHED')
+
+    def test_release_lock_rejects_wrong_origin_or_digest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fixture=Path(temp)/'plugin'
+            shutil.copytree(ROOT,fixture,ignore=shutil.ignore_patterns('openspec','.git','__pycache__','node_modules','dist','.local'))
+            spec=importlib.util.spec_from_file_location('lock_validator',fixture/'scripts/validate_package.py')
+            module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.ROOT=fixture
+            path=fixture/'source-release.lock.json'
+            original=json.loads(path.read_text())
+            for key,value in [('repository','https://example.org/other'),('commitSha','0'*40),('contentSha256','f'*64),('files',{}),('skills',[])]:
+                with self.subTest(field=key):
+                    path.write_text(json.dumps(dict(original,**{key:value})))
+                    with self.assertRaisesRegex(ValueError,'candidate_release_lock_mismatch'):
+                        module.validate()
+            path.unlink()
+            with self.assertRaisesRegex(ValueError,'candidate_release_lock_missing'):
+                module.validate()
 
     def test_candidate_identity_is_schema_checked_and_independent_of_plugin_version(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -76,6 +94,15 @@ class SnapshotContract(unittest.TestCase):
             status_path=fixture/'project-status.json';status=json.loads(status_path.read_text());status['version']='9.4.0';status_path.write_text(json.dumps(status))
             matrix=fixture/'support-matrix.json';data=json.loads(matrix.read_text());data['packageVersion']='9.4.0';matrix.write_text(json.dumps(data))
             host=fixture/'.codex-plugin/plugin.json';host_data=json.loads(host.read_text());host_data['version']='9.4.0';host.write_text(json.dumps(host_data))
+            self.assertEqual(module.validate()['sourceRelease'],'PUBLISHED')
+            path=fixture/'candidate-source.json'
+            source=json.loads(path.read_text())
+            source.update(candidateType='local-unpublished-candidate',sourceStatus='local-unpublished-candidate',releaseTag=None)
+            source['bundledSourceIdentity']['releaseTag']=None
+            for key in ('sourceCommit','sourceRepository'):
+                source.pop(key)
+            path.write_text(json.dumps(source))
+            (fixture/'source-release.lock.json').unlink()
             self.assertEqual(module.validate()['sourceRelease'],'UNPUBLISHED')
 
     def test_candidate_identity_mismatch_is_rejected_before_snapshot_acceptance(self):

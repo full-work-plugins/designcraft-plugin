@@ -162,9 +162,17 @@ def validate():
     if not isinstance(future,list) or not all(isinstance(item,str) and item for item in future) or not any('Additional hosts' in item for item in future) or not any('Automatic multi-round' in item for item in future) or not any('ArtCraft' in item for item in future):
         raise ValueError('support_matrix_future_scope_missing')
     provenance=json.loads((ROOT/'candidate-source.json').read_text())
-    if type(provenance.get('schemaVersion')) is not int or provenance['schemaVersion']!=1 or provenance.get('candidateType')!='local-unpublished-candidate':raise ValueError('unsupported_candidate_schema')
+    if type(provenance.get('schemaVersion')) is not int or provenance['schemaVersion']!=1 or provenance.get('candidateType') not in ('local-unpublished-candidate','published-release'):raise ValueError('unsupported_candidate_schema')
     identity=provenance.get('bundledSourceIdentity')
-    if not isinstance(identity,dict) or provenance.get('sourceProject')!='designcraft-skills' or identity.get('sourceProject')!='designcraft-skills' or provenance.get('sourceVersion')!=identity.get('sourceVersion') or not isinstance(provenance.get('sourceVersion'),str) or provenance.get('sourceStatus')!='local-unpublished-candidate' or provenance.get('releaseTag') is not None or identity.get('releaseTag') is not None:
+    published=provenance['candidateType']=='published-release'
+    version=provenance.get('sourceVersion')
+    tag=f'v{version}' if published else None
+    if (not isinstance(identity,dict) or provenance.get('sourceProject')!='designcraft-skills'
+            or identity.get('sourceProject')!='designcraft-skills' or version!=identity.get('sourceVersion')
+            or not isinstance(version,str) or provenance.get('sourceStatus')!=provenance['candidateType']
+            or provenance.get('releaseTag')!=tag or identity.get('releaseTag')!=tag):
+        raise ValueError('candidate_source_identity_mismatch')
+    if not published and (provenance.get('sourceCommit') or (ROOT/'source-release.lock.json').exists()):
         raise ValueError('candidate_source_identity_mismatch')
     if not isinstance(identity.get('skills'),list) or any(not isinstance(name,str) for name in identity['skills']) or len(set(identity['skills']))!=len(identity['skills']):raise ValueError('candidate_source_skills_invalid')
     if not isinstance(provenance.get('skillFileSha256'),dict) or any(not isinstance(path,str) or not re.fullmatch('[0-9a-f]{64}',digest) for path,digest in provenance['skillFileSha256'].items()):raise ValueError('candidate_snapshot_hash_invalid')
@@ -177,6 +185,23 @@ def validate():
     if actual!=external_names|set(local_names) or any(not n.startswith(manifest['name']+'-') for n in external_names) or set(local_names)!={'designcraft-harness'}|runpy.run_path(str(ROOT/'scripts/validate_editor_scenes.py'))['candidate_names'](ROOT):raise ValueError('skill_set_mismatch')
     files={str(p.relative_to(ROOT/'skills')):hashlib.sha256(p.read_bytes()).hexdigest() for name in sorted(external_names) for p in sorted((ROOT/'skills'/name).rglob('*')) if p.is_file() and not transient_path(p.relative_to(ROOT/'skills'))}
     if files!=provenance['skillFileSha256']:raise ValueError('snapshot_drift')
+    if published:
+        # 只对照已验过的外部技能树。本地新增的技能不能混入上游锁。
+        repository='https://github.com/full-aigc-skills/designcraft-skills'
+        commit=provenance.get('sourceCommit')
+        path=ROOT/'source-release.lock.json'
+        if not path.is_file() or path.is_symlink():
+            raise ValueError('candidate_release_lock_missing')
+        lock=json.loads(path.read_text())
+        release=runpy.run_path(str(ROOT/'scripts/release_lock.py'))
+        if (provenance.get('sourceRepository')!=repository or not release['SEMVER'].fullmatch(version)
+                or not isinstance(commit,str) or not release['HEX_SHA'].fullmatch(commit)):
+            raise ValueError('candidate_source_identity_mismatch')
+        indexed={'skills/'+key:value for key,value in files.items()}
+        expected=dict(schemaVersion=1,repository=repository,commitSha=commit,releaseTag=tag,sourceVersion=version,
+                      skills=sorted(external_names),files=indexed,contentSha256=release['_canonical_content_digest'](indexed))
+        if lock!=expected or type(lock.get('schemaVersion')) is not int:
+            raise ValueError('candidate_release_lock_mismatch')
     for name in sorted(external_names):
         validate_invocation_policy(ROOT/'skills'/name,name=='designcraft-use')
         if (ROOT/'skills'/name/'SKILL.md').stat().st_size>7500:raise ValueError('skill_host_byte_budget_exceeded:'+name)
@@ -188,6 +213,6 @@ def validate():
         validate_local_skill_references(skill)
         validate_invocation_policy(skill,item['name'] in runpy.run_path(str(ROOT/'scripts/validate_editor_scenes.py'))['candidate_names'](ROOT))
     validate_host_platform_evidence(matrix)
-    return {'plugin':manifest['name'],'skills':len(actual),'externalSkills':len(external_names),'localSkills':len(local_names),'snapshot':'PASS','hostManifest':'PASS' if host_manifest else 'NOT_PRESENT','sourceRelease':'UNPUBLISHED','hostAcceptance':'NOT_RUN','supportMatrixVersion':matrix['packageVersion'],'supportMatrixAppliesToCurrentVersion':matrix['packageVersion']==manifest['version']}
+    return {'plugin':manifest['name'],'skills':len(actual),'externalSkills':len(external_names),'localSkills':len(local_names),'snapshot':'PASS','hostManifest':'PASS' if host_manifest else 'NOT_PRESENT','sourceRelease':'PUBLISHED' if published else 'UNPUBLISHED','hostAcceptance':'NOT_RUN','supportMatrixVersion':matrix['packageVersion'],'supportMatrixAppliesToCurrentVersion':matrix['packageVersion']==manifest['version']}
 
 if __name__=='__main__':print(json.dumps(validate(),ensure_ascii=False))

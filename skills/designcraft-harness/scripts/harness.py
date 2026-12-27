@@ -33,7 +33,7 @@ TRANSITIONS={
 }
 TASK_FIELDS={'runId','nativeStatus','nativeReceiptRef','candidateSha256','artifactRefs','checkpointRefs','blockers','nextAction','reconciledRunId','recoveryAction','recoveryEvidence','revisionScope','revisionPageRefs'}
 PROTECTED_RECOVERY_FIELDS={'recoveryPlan','recoveryPlanSha256','recoveryProof'}
-SUPPORTED_SOURCE_VERSIONS={'0.1.0-dev.1'}
+SUPPORTED_SOURCE_VERSIONS={'0.1.0-dev.1','0.1.0-dev.2'}
 SUPPORTED_NATIVE_RECEIPT_SCHEMA=2
 PRESERVATION_BLOCKERS={'INPUT_CHANGED_REVIEW_REQUIRED':'registered_inputs_changed','SKILL_CHANGED_REVIEW_REQUIRED':'skill_resources_changed','INPUT_OR_SKILL_CHANGED_REVIEW_REQUIRED':'preservation_check_incomplete'}
 SUPPORTED_RUN_STATUSES={'NOT_STARTED','FAILED_OR_PARTIAL','UNKNOWN','NATIVE_EXIT_ZERO_REVIEW_REQUIRED'}|set(PRESERVATION_BLOCKERS)
@@ -75,8 +75,11 @@ def readiness_report(runtime_home=None,capability_evidence=None,required_command
     try:
         source=json.loads((PACKAGE_ROOT/'candidate-source.json').read_text(encoding='utf-8'))
         if not isinstance(source,dict):raise ValueError('candidate_source_invalid')
-        valid=(source.get('sourceProject')=='designcraft-skills' and source.get('candidateType')=='local-unpublished-candidate'
-               and source.get('sourceVersion') in SUPPORTED_SOURCE_VERSIONS and source.get('releaseTag') is None)
+        version=source.get('sourceVersion')
+        local=source.get('candidateType')=='local-unpublished-candidate' and source.get('releaseTag') is None
+        pinned=(source.get('candidateType')=='published-release' and source.get('releaseTag')=='v'+str(version)
+                and components['pluginSnapshot'].get('evidence',{}).get('sourceRelease')=='PUBLISHED')
+        valid=source.get('sourceProject')=='designcraft-skills' and version in SUPPORTED_SOURCE_VERSIONS and (local or pinned)
         components['sourceIdentity']={'status':'READY' if valid and components['pluginSnapshot']['status']=='READY' else 'UNAVAILABLE','sourceProject':source.get('sourceProject'),'sourceVersion':source.get('sourceVersion'),'releaseTag':source.get('releaseTag')}
     except (OSError,ValueError,json.JSONDecodeError) as error:
         components['sourceIdentity']={'status':'UNAVAILABLE','reason':str(error)}

@@ -207,6 +207,12 @@ class HarnessStateContract(unittest.TestCase):
         source_path=fixture/'candidate-source.json';source=json.loads(source_path.read_text())
         source['skillFileSha256']={str(path.relative_to(fixture/'skills')):hashlib.sha256(path.read_bytes()).hexdigest() for name in sorted(external_names) for path in sorted((fixture/'skills'/name).rglob('*')) if path.is_file() and '__pycache__' not in path.parts and path.name!='.DS_Store' and path.suffix not in ('.pyc','.pyo')}
         source_path.write_text(json.dumps(source,indent=2)+'\n')
+        # 该用例使用合成的运行时，固定包内来源锁也必须对应这组测试字节。
+        release_path=fixture/'source-release.lock.json'
+        release=json.loads(release_path.read_text())
+        release['files']={'skills/'+name:sha for name,sha in source['skillFileSha256'].items()}
+        release['contentSha256']=hashlib.sha256(json.dumps(release['files'],sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+        release_path.write_text(json.dumps(release)+'\n')
         status_path=fixture/'project-status.json';status=json.loads(status_path.read_text());status['hostDiscovery']='PASS';status['modelDispatch']='PASS';status_path.write_text(json.dumps(status,indent=2)+'\n')
         matrix_path=fixture/'support-matrix.json';matrix=json.loads(matrix_path.read_text());matrix['host']['discovery']='PASS';matrix['host']['modelDispatch']='PASS';matrix['host']['testedPlatforms']=['macOS arm64'];matrix_path.write_text(json.dumps(matrix,indent=2)+'\n')
         home=Path(self.temp.name)/'runtime-home';runtime=home/'designcraft/0.2.1';runtime.mkdir(parents=True);(runtime/'designcraft-cli').write_bytes(binary)
